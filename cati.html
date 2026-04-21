@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CaTI - 猫咪人格测试</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--black:#111;--white:#fff;--gray-1:#f5f5f5;--gray-2:#e8e8e8;--gray-3:#aaa;--cat-primary:#FF8C42;--cat-light:#FFF3E6}
+body{font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif;background:var(--white);color:var(--black);overflow-x:hidden;min-height:100vh;min-height:100dvh}
+.app{max-width:390px;margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;overflow:hidden}
+
+/* Pages */
+.page{display:none;min-height:100vh;min-height:100dvh;padding:40px 24px;animation:fadeIn .4s ease}
+.page.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Cover */
+.cover{align-items:center;justify-content:center;text-align:center;background:var(--white)}
+.cover-icon{font-size:80px;margin-bottom:20px;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.cover h1{font-family:'Press Start 2P',monospace;font-size:28px;letter-spacing:2px;margin-bottom:8px}
+.cover .subtitle{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gray-3);margin-bottom:32px;letter-spacing:1px}
+.cover p{font-size:15px;color:#666;line-height:1.8;margin-bottom:40px}
+.btn-start{display:inline-block;padding:16px 48px;background:var(--black);color:var(--white);border:none;border-radius:50px;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:2px;transition:all .2s}
+.btn-start:active{transform:scale(.96);opacity:.8}
+
+/* Progress */
+.progress-wrap{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;z-index:100;padding:0 24px;background:var(--white)}
+.progress-inner{height:3px;background:var(--gray-2);border-radius:2px;margin-top:16px}
+.progress-bar{height:100%;background:var(--black);border-radius:2px;transition:width .4s ease;width:0}
+.progress-text{text-align:right;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gray-3);margin-top:6px;padding-bottom:8px}
+
+/* Question */
+.q-page{padding-top:70px;justify-content:center}
+.q-number{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gray-3);margin-bottom:16px}
+.q-text{font-size:20px;font-weight:700;line-height:1.6;margin-bottom:36px;min-height:80px}
+.q-options{display:flex;flex-direction:column;gap:14px;width:100%}
+.q-opt{padding:20px;background:var(--gray-1);border:2px solid transparent;border-radius:16px;font-size:15px;line-height:1.6;color:var(--black);cursor:pointer;transition:all .2s;text-align:left}
+.q-opt:active{transform:scale(.97)}
+.q-opt:hover{border-color:var(--gray-2)}
+.q-opt .opt-label{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gray-3);display:block;margin-bottom:8px}
+
+/* Result */
+.result-page{padding-top:30px;align-items:center;text-align:center}
+.result-type-label{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gray-3);letter-spacing:2px;margin-bottom:8px}
+.result-type{font-family:'Press Start 2P',monospace;font-size:32px;letter-spacing:4px;margin-bottom:6px}
+.result-name{font-size:22px;font-weight:700;margin-bottom:20px;color:#555}
+.result-cat{font-size:100px;margin-bottom:20px}
+.result-desc{font-size:14px;color:#666;line-height:1.9;margin-bottom:28px;text-align:left;padding:0 8px}
+.result-traits{width:100%;margin-bottom:28px}
+.trait-row{display:flex;align-items:center;margin-bottom:14px;gap:10px}
+.trait-label{font-family:'Press Start 2P',monospace;font-size:8px;min-width:28px;text-align:right;color:var(--gray-3)}
+.trait-bar-wrap{flex:1;height:24px;background:var(--gray-1);border-radius:12px;overflow:hidden;position:relative}
+.trait-bar{height:100%;border-radius:12px;transition:width 1s ease}
+.trait-pct{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:'Press Start 2P',monospace;font-size:8px;color:var(--black)}
+.trait-labels{display:flex;justify-content:space-between;margin-top:4px}
+.trait-labels span{font-size:11px;color:var(--gray-3)}
+
+.result-divider{width:40px;height:2px;background:var(--gray-2);margin:20px auto}
+
+.btn-row{display:flex;gap:12px;width:100%;margin-top:8px}
+.btn-share{flex:1;padding:14px;background:var(--black);color:var(--white);border:none;border-radius:50px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-retry{flex:1;padding:14px;background:var(--gray-1);color:var(--black);border:none;border-radius:50px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-share:active,.btn-retry:active{transform:scale(.96);opacity:.8}
+.footer{margin-top:24px;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gray-3);padding-bottom:40px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Cover -->
+<div class="page cover active" id="page-cover">
+  <div class="cover-icon">🐱</div>
+  <h1>CaTI</h1>
+  <div class="subtitle">CAT TYPE INDICATOR</div>
+  <p>回答 12 个问题<br>找到你的猫咪人格<br>测测你是哪种猫？</p>
+  <button class="btn-start" onclick="startQuiz()">开始测试</button>
+</div>
+
+<!-- Questions -->
+<div class="page q-page" id="page-quiz">
+  <div class="q-number" id="q-num"></div>
+  <div class="q-text" id="q-text"></div>
+  <div class="q-options" id="q-opts"></div>
+</div>
+
+<!-- Progress (fixed) -->
+<div class="progress-wrap" id="progress" style="display:none">
+  <div class="progress-inner"><div class="progress-bar" id="prog-bar"></div></div>
+  <div class="progress-text" id="prog-text"></div>
+</div>
+
+<!-- Result -->
+<div class="page result-page" id="page-result"></div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// 题目 - 4个维度，每维度3题
+// I/E: 独处vs社交  →  独立猫 vs 社交猫
+// S/N: 现实vs直觉  →  务实猫 vs 好奇猫
+// T/F: 理性vs感性  →  冷静猫 vs 温柔猫
+// J/P: 规律vs随性  →  规律猫 vs 自由猫
+// ═══════════════════════════════════════════════
+const Q = [
+  // I/E
+  {d:0, text:"周末你更想怎么过？",
+   a:{t:"窝在家里看剧/打游戏，不想出门", s:"I"},
+   b:{t:"约朋友出去逛街/聚餐，热闹才开心", s:"E"}},
+  {d:0, text:"到了一个全是陌生人的聚会，你会？",
+   a:{t:"找个角落待着，等熟人来找我", s:"I"},
+   b:{t:"主动找人聊天，很快就能混熟", s:"E"}},
+  {d:0, text:"你的手机响了，你的第一反应是？",
+   a:{t:"希望是微信消息，别打电话来", s:"I"},
+   b:{t:"接啊！聊天多开心", s:"E"}},
+  // S/N
+  {d:1, text:"朋友给你讲了一个奇怪的梦，你会？",
+   a:{t:"觉得就是个梦，没什么特别的", s:"S"},
+   b:{t:"帮TA分析梦境含义，越聊越起劲", s:"N"}},
+  {d:1, text:"逛商场的时候你通常？",
+   a:{t:"直奔目标，买完就走", s:"S"},
+   b:{t:"到处逛逛看看，经常发现意外好东西", s:"N"}},
+  {d:1, text:"下面哪个更像你？",
+   a:{t:"比起幻想未来，我更关注当下", s:"S"},
+   b:{t:"我经常在脑海里构建各种'如果'的场景", s:"N"}},
+  // T/F
+  {d:2, text:"好朋友做了一个你觉得很蠢的决定，你会？",
+   a:{t:"直说我的看法，朋友就是要坦诚", s:"T"},
+   b:{t:"先支持TA，等TA心情好了再委婉提建议", s:"F"}},
+  {d:2, text:"看电影时你更容易被什么打动？",
+   a:{t:"精妙的剧情设计和逻辑反转", s:"T"},
+   b:{t:"角色之间的情感和牺牲", s:"F"}},
+  {d:2, text:"团队合作中你通常扮演什么角色？",
+   a:{t:"分析问题、提出方案的那个人", s:"T"},
+   b:{t:"协调关系、照顾大家情绪的那个人", s:"F"}},
+  // J/P
+  {d:3, text:"你的房间/桌面通常是什么状态？",
+   a:{t:"整整齐齐，东西都有固定位置", s:"J"},
+   b:{t:"看起来有点乱，但我知道东西在哪", s:"P"}},
+  {d:3, text:"出去旅行你喜欢？",
+   a:{t:"提前做好攻略，行程安排妥当", s:"J"},
+   b:{t:"走到哪算哪，随心所欲才叫旅行", s:"P"}},
+  {d:3, text:"deadline 快到了，你通常？",
+   a:{t:"早就做完了，提前交", s:"J"},
+   b:{t:"压线完成，甚至可能迟一点点", s:"P"}},
+];
+
+// 16种猫咪类型
+const CATS = {
+  ISTJ:{name:"英国短毛猫",emoji:"🐱",desc:"你是一只优雅自持的英短。安静、独立、有规律，每天的日程都安排得明明白白。你不需要太多社交，但对亲近的人非常忠诚。你的领地意识很强，讨厌别人随便动你的东西。外表看起来高冷，其实内心很有安全感，只是不轻易表露。"},
+  ISFJ:{name:"布偶猫",emoji:"🐱",desc:"你是一只温柔的布偶猫。安静但极其体贴，总是默默关注身边人的需求。你喜欢稳定的环境和熟悉的人，不太喜欢变化。你是那种会记住朋友每一个小习惯的人，表面温顺但内心有自己坚定的原则。"},
+  INFJ:{name:"暹罗猫",emoji:"🐱",desc:"你是一只神秘的暹罗猫。独立又敏感，外表优雅内心丰富。你善于观察别人的情绪，经常一眼看穿事情的本质。你的朋友不多但都很深交，你对每段关系都倾注真心。你有自己的精神世界，偶尔显得与众不同。"},
+  INTJ:{name:"俄罗斯蓝猫",emoji:"🐱",desc:"你是一只冷静的俄罗斯蓝猫。聪明、独立、有主见，做什么事都有清晰的计划和逻辑。你不喜欢低效的社交，更愿意把时间花在自己感兴趣的事情上。你看起来高冷难以接近，但认定一个人就会非常专一。"},
+  ISTP:{name:"狸花猫",emoji:"🐱",desc:"你是一只灵活的狸花猫。独来独往，动手能力超强。你不爱说废话，喜欢直接用行动解决问题。你对世界充满好奇但又保持距离，讨厌被束缚。你是朋友圈里最'酷'的那个人——不是刻意的，你天生就这样。"},
+  ISFP:{name:"美国短毛猫",emoji:"🐱",desc:"你是一只自在的美短。温和、随性、热爱生活中的小美好。你不争不抢，但对喜欢的事情有着惊人的专注力。你用行动而非语言表达爱意——给朋友带小礼物、默默帮忙，这些都是你的方式。"},
+  INFP:{name:"波斯猫",emoji:"🐱",desc:"你是一只梦幻的波斯猫。温柔、敏感、有着丰富的内心世界。你看起来安静优雅，但脑子里时刻在编织故事和幻想。你极度重视真诚和内在美，讨厌虚伪和功利。你是理想主义者，总在寻找生活中的诗意。"},
+  INTP:{name:"阿比西尼亚猫",emoji:"🐱",desc:"你是一只好奇的阿比猫。聪明、独立、思维跳跃，脑子里永远有十万个为什么。你喜欢钻研和探索，可以为一个有趣的问题废寝忘食。社交对你来说不是必需品，但遇到聊得来的人会非常兴奋。"},
+  ESTJ:{name:"缅因猫",emoji:"🐱",desc:"你是一只霸气的缅因猫。果断、有领导力、做事雷厉风行。你天生喜欢掌控局面，在朋友圈里通常是拿主意的那个人。你重视规则和效率，讨厌拖延和混乱。外表强势，但对自己人非常照顾。"},
+  ESFJ:{name:"苏格兰折耳猫",emoji:"🐱",desc:"你是一只暖心的折耳猫。热情、体贴、最会照顾人。你的社交能力超强，走到哪里都能成为小太阳。你非常在意身边人的感受，有时候甚至过于替别人操心。你喜欢和谐的氛围，是朋友圈里的气氛担当。"},
+  ENFJ:{name:"孟买猫",emoji:"🐱",desc:"你是一只迷人的孟买猫。自信、热情、天生的领袖气质。你善于理解每个人的需求，总能把大家凝聚在一起。你有很强的感染力，说话做事都带着一股让人信服的力量。你真心希望每个人都能变得更好。"},
+  ENTJ:{name:"豹猫",emoji:"🐱",desc:"你是一只野性的豹猫。聪明、果断、极度自信，天生的战略家。你不满足于平凡，总是在追求更高的目标。你的执行力惊人，定下计划就一定要实现。有时候你的直接会让别人有压力，但不得不承认你通常是对的。"},
+  ESTP:{name:"橘猫",emoji:"🐱",desc:"你是一只快乐的橘猫。活泼、大胆、永远充满能量。你不喜欢纠结和犹豫，想到什么就去做。你是朋友圈里的开心果，哪里有你哪里就有笑声。你热爱冒险和新体验，觉得人生就应该精彩纷呈。"},
+  ESFP:{name:"加菲猫",emoji:"🐱",desc:"你是一只欢乐的加菲猫。幽默、随和、天生的表演者。你最大的天赋就是让身边的人开心，你的存在本身就是一种快乐。你活在当下，不爱操心明天的事。生活嘛，开心最重要！"},
+  ENFP:{name:"奶牛猫",emoji:"🐱",desc:"你是一只疯狂的奶牛猫。脑洞大开、热情四射、永远有新点子。你对世界充满好奇和热爱，每天都像是一场冒险。你的朋友遍天下，跟谁都能聊到一起。你讨厌无聊和一成不变，生活就要不走寻常路！"},
+  ENTP:{name:"斯芬克斯无毛猫",emoji:"🐱",desc:"你是一只特立独行的无毛猫。聪明、大胆、喜欢挑战常规。你的思维敏捷到让人跟不上，辩论是你的娱乐方式。你不在乎别人怎么看你，做自己才最重要。你是创新者，总能看到别人看不到的可能性。"},
+};
+
+// 猫咪emoji映射
+const CAT_EMOJIS = {
+  ISTJ:"🇬🇧", ISFJ:"🧸", INFJ:"🔮", INTJ:"💎",
+  ISTP:"🐯", ISFP:"🌸", INFP:"🌙", INTP:"🔬",
+  ESTJ:"👑", ESFJ:"☀️", ENFJ:"✨", ENTJ:"🐆",
+  ESTP:"🍊", ESFP:"😸", ENFP:"🐄", ENTP:"👽",
+};
+
+const DIM_NAMES = [
+  {lo:"I 独立猫", hi:"E 社交猫", loC:"#6C5CE7", hiC:"#FDCB6E"},
+  {lo:"S 务实猫", hi:"N 好奇猫", loC:"#00B894", hiC:"#E17055"},
+  {lo:"T 冷静猫", hi:"F 温柔猫", loC:"#0984E3", hiC:"#E84393"},
+  {lo:"J 规律猫", hi:"P 自由猫", loC:"#636E72", hiC:"#FF7675"},
+];
+
+let current = 0;
+const scores = [0,0,0,0]; // 每个维度: 正值=E/N/F/P, 负值=I/S/T/J
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz() {
+  current = 0;
+  scores.fill(0);
+  document.getElementById('progress').style.display = 'block';
+  showPage('page-quiz');
+  renderQ();
+}
+
+function renderQ() {
+  const q = Q[current];
+  document.getElementById('q-num').textContent = `Q${current + 1}`;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-opts').innerHTML = `
+    <div class="q-opt" onclick="answer('a')">
+      <span class="opt-label">A</span>${q.a.t}
+    </div>
+    <div class="q-opt" onclick="answer('b')">
+      <span class="opt-label">B</span>${q.b.t}
+    </div>`;
+  const pct = ((current) / Q.length * 100);
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = `${current + 1} / ${Q.length}`;
+}
+
+function answer(choice) {
+  const q = Q[current];
+  const picked = choice === 'a' ? q.a : q.b;
+  // I/S/T/J = -1, E/N/F/P = +1
+  if ('ENFP'.includes(picked.s)) scores[q.d]++;
+  else scores[q.d]--;
+
+  current++;
+  if (current < Q.length) {
+    // 短暂延迟再显示下一题
+    const opts = document.querySelectorAll('.q-opt');
+    opts.forEach(o => o.style.pointerEvents = 'none');
+    const picked_el = choice === 'a' ? opts[0] : opts[1];
+    picked_el.style.borderColor = '#111';
+    picked_el.style.background = '#111';
+    picked_el.style.color = '#fff';
+    setTimeout(() => {
+      showPage('page-quiz');
+      renderQ();
+    }, 300);
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById('progress').style.display = 'none';
+
+  // 计算类型
+  const type = [
+    scores[0] >= 0 ? 'E' : 'I',
+    scores[1] >= 0 ? 'N' : 'S',
+    scores[2] >= 0 ? 'F' : 'T',
+    scores[3] >= 0 ? 'P' : 'J',
+  ].join('');
+
+  const cat = CATS[type] || CATS['ISFP'];
+  const emoji = CAT_EMOJIS[type] || '🐱';
+
+  // 计算百分比
+  const pcts = scores.map(s => {
+    const total = 3; // 每维度3题
+    const ratio = (s + total) / (total * 2); // 归一化到0-1
+    return Math.round(ratio * 100);
+  });
+
+  let html = `
+    <div class="result-type-label">YOUR CAT TYPE IS</div>
+    <div class="result-type">${type}</div>
+    <div class="result-name">${emoji} ${cat.name}</div>
+    <div class="result-cat">🐱</div>
+    <div class="result-desc">${cat.desc}</div>
+    <div class="result-divider"></div>
+    <div class="result-traits">`;
+
+  const letters = [['I','E'],['S','N'],['T','F'],['J','P']];
+  const colors = [
+    ['#6C5CE7','#FDCB6E'],
+    ['#00B894','#E17055'],
+    ['#0984E3','#E84393'],
+    ['#636E72','#FF7675'],
+  ];
+
+  for (let i = 0; i < 4; i++) {
+    const pct = pcts[i]; // E/N/F/P 方向的百分比
+    const isRight = pct >= 50;
+    const barColor = isRight ? colors[i][1] : colors[i][0];
+    const displayPct = isRight ? pct : (100 - pct);
+
+    html += `
+      <div class="trait-row">
+        <div class="trait-label">${letters[i][0]}</div>
+        <div class="trait-bar-wrap">
+          <div class="trait-bar" style="width:${pct}%;background:${barColor}"></div>
+          <div class="trait-pct">${displayPct}%</div>
+        </div>
+        <div class="trait-label">${letters[i][1]}</div>
+      </div>
+      <div class="trait-labels" style="padding:0 38px;margin-bottom:16px">
+        <span>${DIM_NAMES[i].lo}</span>
+        <span>${DIM_NAMES[i].hi}</span>
+      </div>`;
+  }
+
+  html += `</div>
+    <div class="result-divider"></div>
+    <div class="btn-row">
+      <button class="btn-share" onclick="shareCat()">分享结果</button>
+      <button class="btn-retry" onclick="startQuiz()">重新测试</button>
+    </div>
+    <div class="footer">CaTI &copy; 2026</div>`;
+
+  document.getElementById('page-result').innerHTML = html;
+  showPage('page-result');
+}
+
+function shareCat() {
+  if (navigator.share) {
+    navigator.share({
+      title: '我的猫咪人格测试结果',
+      text: '来测测你是哪种猫咪！',
+      url: location.href
+    }).catch(() => {});
+  } else {
+    navigator.clipboard.writeText(location.href)
+      .then(() => alert('链接已复制，分享给朋友吧！'))
+      .catch(() => alert('请手动复制浏览器地址栏分享'));
+  }
+}
+</script>
+</body>
+</html>
